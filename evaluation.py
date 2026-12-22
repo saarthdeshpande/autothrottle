@@ -27,7 +27,8 @@ def send_notification(message):
 
 
 def application(name, slo, nodes, target1components, deploy, teardown, traces_and_targets, trace_multiplier, aggregate_samples):
-    locustfile = f'{name}/locustfile.py'
+    # social-network, online-boutique and teastore replay the Alibaba trace (see alibaba.py)
+    locustfile = f'alibaba_{name}.py' if 'alibaba' in traces_and_targets else f'{name}/locustfile.py'
     url = 'http://localhost:30001'
     namespace = name
     components = sorted(sum(nodes.values(), []))
@@ -137,7 +138,10 @@ def application(name, slo, nodes, target1components, deploy, teardown, traces_an
 
     for trace_name, scaler_targets in traces_and_targets.items():
         # all our locustfiles are designed to read each second's RPS from rps.txt
-        if isinstance(trace_name, str):
+        if trace_name == 'alibaba':
+            workload_name = trace_name
+            trace = [1] * 3600  # only the length matters: the locustfile sets the RPS
+        elif isinstance(trace_name, str):
             workload_name = trace_name
             trace = load_trace(f'traces/{trace_name}.txt')
             trace = [round(i * trace_multiplier) for i in trace]
@@ -437,21 +441,9 @@ def social_network():
         deploy=deploy,
         teardown=teardown,
         traces_and_targets={  # see section A.6 in the paper
-            'diurnal': {
+            'alibaba': {
                 'k8s-cpu': [0.5],
                 'k8s-cpu-fast': [0.5],
-            },
-            500: {
-                'k8s-cpu': [0.5],
-                'k8s-cpu-fast': [0.6],
-            },
-            'noisy': {
-                'k8s-cpu': [0.5],
-                'k8s-cpu-fast': [0.4],
-            },
-            'bursty': {
-                'k8s-cpu': [0.5],
-                'k8s-cpu-fast': [0.4],
             },
         },
         trace_multiplier=1.5,
@@ -573,20 +565,8 @@ def online_boutique():
         deploy=deploy,
         teardown=teardown,
         traces_and_targets={  # provisional: hotel-reservation's targets
-            'diurnal': {
+            'alibaba': {
                 'k8s-cpu': [0.7],
-                'k8s-cpu-fast': [0.7],
-            },
-            280: {
-                'k8s-cpu': [0.7],
-                'k8s-cpu-fast': [0.8],
-            },
-            'noisy': {
-                'k8s-cpu': [0.6],
-                'k8s-cpu-fast': [0.7],
-            },
-            'bursty': {
-                'k8s-cpu': [0.5],
                 'k8s-cpu-fast': [0.7],
             },
         },
@@ -613,20 +593,8 @@ def teastore():
         deploy=deploy,
         teardown=teardown,
         traces_and_targets={  # provisional: hotel-reservation's targets
-            'diurnal': {
+            'alibaba': {
                 'k8s-cpu': [0.7],
-                'k8s-cpu-fast': [0.7],
-            },
-            560: {
-                'k8s-cpu': [0.7],
-                'k8s-cpu-fast': [0.8],
-            },
-            'noisy': {
-                'k8s-cpu': [0.6],
-                'k8s-cpu-fast': [0.7],
-            },
-            'bursty': {
-                'k8s-cpu': [0.5],
                 'k8s-cpu-fast': [0.7],
             },
         },
