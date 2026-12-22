@@ -1,0 +1,680 @@
+{
+  "apiVersion": "v1",
+  "kind": "List",
+  "items": [
+    {
+      "apiVersion": "v1",
+      "kind": "Namespace",
+      "metadata": {
+        "name": "teastore"
+      }
+    },
+    {
+      "apiVersion": "apps/v1",
+      "kind": "Deployment",
+      "metadata": {
+        "labels": {
+          "app": "teastore",
+          "run": "teastore-db"
+        },
+        "name": "teastore-db",
+        "namespace": "teastore"
+      },
+      "spec": {
+        "selector": {
+          "matchLabels": {
+            "app": "teastore",
+            "run": "teastore-db"
+          }
+        },
+        "template": {
+          "metadata": {
+            "labels": {
+              "app": "teastore",
+              "run": "teastore-db"
+            }
+          },
+          "spec": {
+            "containers": [
+              {
+                "image": "descartesresearch/teastore-db",
+                "name": "teastore-db",
+                "ports": [
+                  {
+                    "containerPort": 3306
+                  }
+                ],
+                "resources": {
+                  "limits": {
+                    "memory": "2Gi"
+                  },
+                  "requests": {
+                    "memory": "2Gi"
+                  }
+                }
+              }
+            ],
+            "nodeName": "autothrottle-3"
+          }
+        },
+        "replicas": 1
+      }
+    },
+    {
+      "apiVersion": "v1",
+      "kind": "Service",
+      "metadata": {
+        "labels": {
+          "app": "teastore",
+          "run": "teastore-db"
+        },
+        "name": "teastore-db",
+        "namespace": "teastore"
+      },
+      "spec": {
+        "ports": [
+          {
+            "port": 3306,
+            "protocol": "TCP"
+          }
+        ],
+        "selector": {
+          "run": "teastore-db"
+        }
+      }
+    },
+    {
+      "apiVersion": "apps/v1",
+      "kind": "Deployment",
+      "metadata": {
+        "labels": {
+          "app": "teastore",
+          "run": "teastore-registry"
+        },
+        "name": "teastore-registry",
+        "namespace": "teastore"
+      },
+      "spec": {
+        "selector": {
+          "matchLabels": {
+            "app": "teastore",
+            "run": "teastore-registry"
+          }
+        },
+        "template": {
+          "metadata": {
+            "labels": {
+              "app": "teastore",
+              "run": "teastore-registry"
+            }
+          },
+          "spec": {
+            "containers": [
+              {
+                "env": null,
+                "image": "descartesresearch/teastore-registry",
+                "livenessProbe": {
+                  "initialDelaySeconds": 40,
+                  "periodSeconds": 20,
+                  "tcpSocket": {
+                    "port": 8080
+                  }
+                },
+                "name": "teastore-registry",
+                "ports": [
+                  {
+                    "containerPort": 8080
+                  }
+                ],
+                "readinessProbe": {
+                  "initialDelaySeconds": 40,
+                  "periodSeconds": 20,
+                  "tcpSocket": {
+                    "port": 8080
+                  }
+                },
+                "resources": {
+                  "limits": {
+                    "memory": "2Gi"
+                  },
+                  "requests": {
+                    "memory": "2Gi"
+                  }
+                }
+              }
+            ],
+            "nodeName": "autothrottle-4"
+          }
+        },
+        "replicas": 1
+      }
+    },
+    {
+      "apiVersion": "v1",
+      "kind": "Service",
+      "metadata": {
+        "labels": {
+          "app": "teastore",
+          "run": "teastore-registry"
+        },
+        "name": "teastore-registry",
+        "namespace": "teastore"
+      },
+      "spec": {
+        "ports": [
+          {
+            "port": 8080,
+            "protocol": "TCP"
+          }
+        ],
+        "selector": {
+          "run": "teastore-registry"
+        }
+      }
+    },
+    {
+      "apiVersion": "apps/v1",
+      "kind": "Deployment",
+      "metadata": {
+        "labels": {
+          "app": "teastore",
+          "run": "teastore-persistence"
+        },
+        "name": "teastore-persistence",
+        "namespace": "teastore"
+      },
+      "spec": {
+        "selector": {
+          "matchLabels": {
+            "app": "teastore",
+            "run": "teastore-persistence"
+          }
+        },
+        "template": {
+          "metadata": {
+            "labels": {
+              "app": "teastore",
+              "run": "teastore-persistence"
+            }
+          },
+          "spec": {
+            "containers": [
+              {
+                "env": [
+                  {
+                    "name": "HOST_NAME",
+                    "value": "teastore-persistence"
+                  },
+                  {
+                    "name": "REGISTRY_HOST",
+                    "value": "teastore-registry"
+                  },
+                  {
+                    "name": "DB_HOST",
+                    "value": "teastore-db"
+                  },
+                  {
+                    "name": "DB_PORT",
+                    "value": "3306"
+                  }
+                ],
+                "image": "descartesresearch/teastore-persistence",
+                "livenessProbe": {
+                  "initialDelaySeconds": 40,
+                  "periodSeconds": 20,
+                  "tcpSocket": {
+                    "port": 8080
+                  }
+                },
+                "name": "teastore-persistence",
+                "ports": [
+                  {
+                    "containerPort": 8080
+                  }
+                ],
+                "readinessProbe": {
+                  "initialDelaySeconds": 40,
+                  "periodSeconds": 20,
+                  "tcpSocket": {
+                    "port": 8080
+                  }
+                },
+                "resources": {
+                  "limits": {
+                    "memory": "2Gi"
+                  },
+                  "requests": {
+                    "memory": "2Gi"
+                  }
+                }
+              }
+            ],
+            "nodeName": "autothrottle-3"
+          }
+        },
+        "replicas": 1
+      }
+    },
+    {
+      "apiVersion": "v1",
+      "kind": "Service",
+      "metadata": {
+        "labels": {
+          "app": "teastore",
+          "run": "teastore-persistence"
+        },
+        "name": "teastore-persistence",
+        "namespace": "teastore"
+      },
+      "spec": {
+        "ports": [
+          {
+            "port": 8080,
+            "protocol": "TCP"
+          }
+        ],
+        "selector": {
+          "run": "teastore-persistence"
+        }
+      }
+    },
+    {
+      "apiVersion": "apps/v1",
+      "kind": "Deployment",
+      "metadata": {
+        "labels": {
+          "app": "teastore",
+          "run": "teastore-auth"
+        },
+        "name": "teastore-auth",
+        "namespace": "teastore"
+      },
+      "spec": {
+        "selector": {
+          "matchLabels": {
+            "app": "teastore",
+            "run": "teastore-auth"
+          }
+        },
+        "template": {
+          "metadata": {
+            "labels": {
+              "app": "teastore",
+              "run": "teastore-auth"
+            }
+          },
+          "spec": {
+            "containers": [
+              {
+                "env": [
+                  {
+                    "name": "HOST_NAME",
+                    "value": "teastore-auth"
+                  },
+                  {
+                    "name": "REGISTRY_HOST",
+                    "value": "teastore-registry"
+                  }
+                ],
+                "image": "descartesresearch/teastore-auth",
+                "livenessProbe": {
+                  "initialDelaySeconds": 40,
+                  "periodSeconds": 20,
+                  "tcpSocket": {
+                    "port": 8080
+                  }
+                },
+                "name": "teastore-auth",
+                "ports": [
+                  {
+                    "containerPort": 8080
+                  }
+                ],
+                "readinessProbe": {
+                  "initialDelaySeconds": 40,
+                  "periodSeconds": 20,
+                  "tcpSocket": {
+                    "port": 8080
+                  }
+                },
+                "resources": {
+                  "limits": {
+                    "memory": "2Gi"
+                  },
+                  "requests": {
+                    "memory": "2Gi"
+                  }
+                }
+              }
+            ],
+            "nodeName": "autothrottle-4"
+          }
+        },
+        "replicas": 1
+      }
+    },
+    {
+      "apiVersion": "v1",
+      "kind": "Service",
+      "metadata": {
+        "labels": {
+          "app": "teastore",
+          "run": "teastore-auth"
+        },
+        "name": "teastore-auth",
+        "namespace": "teastore"
+      },
+      "spec": {
+        "ports": [
+          {
+            "port": 8080,
+            "protocol": "TCP"
+          }
+        ],
+        "selector": {
+          "run": "teastore-auth"
+        }
+      }
+    },
+    {
+      "apiVersion": "apps/v1",
+      "kind": "Deployment",
+      "metadata": {
+        "labels": {
+          "app": "teastore",
+          "run": "teastore-image"
+        },
+        "name": "teastore-image",
+        "namespace": "teastore"
+      },
+      "spec": {
+        "selector": {
+          "matchLabels": {
+            "app": "teastore",
+            "run": "teastore-image"
+          }
+        },
+        "template": {
+          "metadata": {
+            "labels": {
+              "app": "teastore",
+              "run": "teastore-image"
+            }
+          },
+          "spec": {
+            "containers": [
+              {
+                "env": [
+                  {
+                    "name": "HOST_NAME",
+                    "value": "teastore-image"
+                  },
+                  {
+                    "name": "REGISTRY_HOST",
+                    "value": "teastore-registry"
+                  }
+                ],
+                "image": "descartesresearch/teastore-image",
+                "livenessProbe": {
+                  "initialDelaySeconds": 40,
+                  "periodSeconds": 20,
+                  "tcpSocket": {
+                    "port": 8080
+                  }
+                },
+                "name": "teastore-image",
+                "ports": [
+                  {
+                    "containerPort": 8080
+                  }
+                ],
+                "readinessProbe": {
+                  "initialDelaySeconds": 40,
+                  "periodSeconds": 20,
+                  "tcpSocket": {
+                    "port": 8080
+                  }
+                },
+                "resources": {
+                  "limits": {
+                    "memory": "2Gi"
+                  },
+                  "requests": {
+                    "memory": "2Gi"
+                  }
+                }
+              }
+            ],
+            "nodeName": "autothrottle-5"
+          }
+        },
+        "replicas": 1
+      }
+    },
+    {
+      "apiVersion": "v1",
+      "kind": "Service",
+      "metadata": {
+        "labels": {
+          "app": "teastore",
+          "run": "teastore-image"
+        },
+        "name": "teastore-image",
+        "namespace": "teastore"
+      },
+      "spec": {
+        "ports": [
+          {
+            "port": 8080,
+            "protocol": "TCP"
+          }
+        ],
+        "selector": {
+          "run": "teastore-image"
+        }
+      }
+    },
+    {
+      "apiVersion": "apps/v1",
+      "kind": "Deployment",
+      "metadata": {
+        "labels": {
+          "app": "teastore",
+          "run": "teastore-recommender"
+        },
+        "name": "teastore-recommender",
+        "namespace": "teastore"
+      },
+      "spec": {
+        "selector": {
+          "matchLabels": {
+            "app": "teastore",
+            "run": "teastore-recommender"
+          }
+        },
+        "template": {
+          "metadata": {
+            "labels": {
+              "app": "teastore",
+              "run": "teastore-recommender"
+            }
+          },
+          "spec": {
+            "containers": [
+              {
+                "env": [
+                  {
+                    "name": "HOST_NAME",
+                    "value": "teastore-recommender"
+                  },
+                  {
+                    "name": "REGISTRY_HOST",
+                    "value": "teastore-registry"
+                  }
+                ],
+                "image": "descartesresearch/teastore-recommender",
+                "livenessProbe": {
+                  "initialDelaySeconds": 40,
+                  "periodSeconds": 20,
+                  "tcpSocket": {
+                    "port": 8080
+                  }
+                },
+                "name": "teastore-recommender",
+                "ports": [
+                  {
+                    "containerPort": 8080
+                  }
+                ],
+                "readinessProbe": {
+                  "initialDelaySeconds": 40,
+                  "periodSeconds": 20,
+                  "tcpSocket": {
+                    "port": 8080
+                  }
+                },
+                "resources": {
+                  "limits": {
+                    "memory": "2Gi"
+                  },
+                  "requests": {
+                    "memory": "2Gi"
+                  }
+                }
+              }
+            ],
+            "nodeName": "autothrottle-5"
+          }
+        },
+        "replicas": 1
+      }
+    },
+    {
+      "apiVersion": "v1",
+      "kind": "Service",
+      "metadata": {
+        "labels": {
+          "app": "teastore",
+          "run": "teastore-recommender"
+        },
+        "name": "teastore-recommender",
+        "namespace": "teastore"
+      },
+      "spec": {
+        "ports": [
+          {
+            "port": 8080,
+            "protocol": "TCP"
+          }
+        ],
+        "selector": {
+          "run": "teastore-recommender"
+        }
+      }
+    },
+    {
+      "apiVersion": "apps/v1",
+      "kind": "Deployment",
+      "metadata": {
+        "labels": {
+          "app": "teastore",
+          "run": "teastore-webui"
+        },
+        "name": "teastore-webui",
+        "namespace": "teastore"
+      },
+      "spec": {
+        "selector": {
+          "matchLabels": {
+            "app": "teastore",
+            "run": "teastore-webui"
+          }
+        },
+        "template": {
+          "metadata": {
+            "labels": {
+              "app": "teastore",
+              "run": "teastore-webui"
+            }
+          },
+          "spec": {
+            "containers": [
+              {
+                "env": [
+                  {
+                    "name": "HOST_NAME",
+                    "value": "teastore-webui"
+                  },
+                  {
+                    "name": "REGISTRY_HOST",
+                    "value": "teastore-registry"
+                  },
+                  {
+                    "name": "JAVA_TOOL_OPTIONS",
+                    "value": "-Xms1g -Xmx3g -XX:MaxMetaspaceSize=512m"
+                  }
+                ],
+                "image": "descartesresearch/teastore-webui",
+                "livenessProbe": {
+                  "initialDelaySeconds": 40,
+                  "periodSeconds": 20,
+                  "tcpSocket": {
+                    "port": 8080
+                  }
+                },
+                "name": "teastore-webui",
+                "ports": [
+                  {
+                    "containerPort": 8080
+                  }
+                ],
+                "readinessProbe": {
+                  "initialDelaySeconds": 40,
+                  "periodSeconds": 20,
+                  "tcpSocket": {
+                    "port": 8080
+                  }
+                },
+                "resources": {
+                  "limits": {
+                    "memory": "2Gi"
+                  },
+                  "requests": {
+                    "memory": "2Gi"
+                  }
+                }
+              }
+            ],
+            "nodeName": "autothrottle-2"
+          }
+        },
+        "replicas": 1
+      }
+    },
+    {
+      "apiVersion": "v1",
+      "kind": "Service",
+      "metadata": {
+        "labels": {
+          "app": "teastore",
+          "run": "teastore-webui"
+        },
+        "name": "teastore-webui",
+        "namespace": "teastore"
+      },
+      "spec": {
+        "ports": [
+          {
+            "nodePort": 30001,
+            "port": 8080,
+            "protocol": "TCP"
+          }
+        ],
+        "selector": {
+          "run": "teastore-webui"
+        },
+        "type": "NodePort"
+      }
+    }
+  ]
+}

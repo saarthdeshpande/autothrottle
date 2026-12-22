@@ -543,6 +543,106 @@ def hotel_reservation():
     )
 
 
-social_network()
-hotel_reservation()
-train_ticket()
+# Online Boutique and TeaStore: {app}/1.json is generated from the parent
+# project's manifests by generate-k8s-json.py, which also decides placement, so
+# the node -> components map is read back from it. Values marked "provisional"
+# have not been calibrated yet (see "Extending and modifying" in README.md).
+def nodes_from_k8s_json(path):
+    nodes = {}
+    for item in json.loads(pathlib.Path(path).read_text())['items']:
+        if item['kind'] == 'Deployment':
+            nodes.setdefault(item['spec']['template']['spec']['nodeName'], []).append(item['metadata']['name'])
+    return {node: sorted(components) for node, components in sorted(nodes.items())}
+
+
+def online_boutique():
+    nodes = nodes_from_k8s_json('online-boutique/1.json')
+
+    def deploy():
+        kubectl_apply('online-boutique/1.json', 'online-boutique', sum(map(len, nodes.values())))
+        time.sleep(180)
+
+    def teardown():
+        kubectl_delete('online-boutique/1.json', 'online-boutique')
+
+    application(
+        name='online-boutique',
+        slo=0.3,  # P99 300 ms, the parent project's SLO
+        nodes=nodes,
+        target1components=set(sum(nodes.values(), [])) - {'redis-cart'},  # provisional: stateless services
+        deploy=deploy,
+        teardown=teardown,
+        traces_and_targets={  # provisional: hotel-reservation's targets
+            'diurnal': {
+                'k8s-cpu': [0.7],
+                'k8s-cpu-fast': [0.7],
+            },
+            280: {
+                'k8s-cpu': [0.7],
+                'k8s-cpu-fast': [0.8],
+            },
+            'noisy': {
+                'k8s-cpu': [0.6],
+                'k8s-cpu-fast': [0.7],
+            },
+            'bursty': {
+                'k8s-cpu': [0.5],
+                'k8s-cpu-fast': [0.7],
+            },
+        },
+        trace_multiplier=0.75,  # diurnal peaks at ~290 RPS, the parent project's OB range
+        aggregate_samples=20,
+    )
+
+
+def teastore():
+    nodes = nodes_from_k8s_json('teastore/1.json')
+
+    def deploy():
+        kubectl_apply('teastore/1.json', 'teastore', sum(map(len, nodes.values())))
+        time.sleep(180)
+
+    def teardown():
+        kubectl_delete('teastore/1.json', 'teastore')
+
+    application(
+        name='teastore',
+        slo=0.3,  # P99 300 ms, the parent project's SLO
+        nodes=nodes,
+        target1components=set(sum(nodes.values(), [])) - {'teastore-db'},  # provisional: stateless services
+        deploy=deploy,
+        teardown=teardown,
+        traces_and_targets={  # provisional: hotel-reservation's targets
+            'diurnal': {
+                'k8s-cpu': [0.7],
+                'k8s-cpu-fast': [0.7],
+            },
+            560: {
+                'k8s-cpu': [0.7],
+                'k8s-cpu-fast': [0.8],
+            },
+            'noisy': {
+                'k8s-cpu': [0.6],
+                'k8s-cpu-fast': [0.7],
+            },
+            'bursty': {
+                'k8s-cpu': [0.5],
+                'k8s-cpu-fast': [0.7],
+            },
+        },
+        trace_multiplier=1.5,  # diurnal peaks at ~580 RPS, the parent project's TS range
+        aggregate_samples=20,
+    )
+
+
+# Run the apps named on the command line (e.g. `evaluation.py teastore`),
+# or the original three when none are given.
+APPS = {
+    'social-network': social_network,
+    'hotel-reservation': hotel_reservation,
+    'train-ticket': train_ticket,
+    'online-boutique': online_boutique,
+    'teastore': teastore,
+}
+for app in sys.argv[1:] or ['social-network', 'hotel-reservation', 'train-ticket']:
+    APPS[app]()

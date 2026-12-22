@@ -17,7 +17,7 @@ for i in {1..5}; do
 done
 
 # upload to master
-rsync -avz evaluation.py flannel.yaml hotel-reservation requirements.txt setup-node.sh social-network traces train-ticket utils.py root@autothrottle-1:
+rsync -avz evaluation.py flannel.yaml hotel-reservation online-boutique requirements.txt setup-node.sh social-network teastore traces train-ticket utils.py root@autothrottle-1:
 
 # setup master
 ssh root@autothrottle-1 ./setup-node.sh master
